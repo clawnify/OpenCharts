@@ -7,6 +7,8 @@
 
 Open a candlestick chart, mark a price level or trend, and return to it later. Each person keeps their drawings by symbol and timeframe. OpenCharts places no count limit on drawings.
 
+[![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenCharts)
+
 ## Run locally
 
 Use Node.js 22.12 or later. Run `npm ci`, then `npm run dev`, and open the local Vite address. The local app opens AAPL using Twelve Data’s public demo account. Demo symbol and interval availability is determined by Twelve Data. Saved drawings live in local SQLite. The development command enables a single local demo user and is intended for loopback use.
