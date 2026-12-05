@@ -1,0 +1,289 @@
+:root {
+  color-scheme: light dark;
+  --page: #f4f6f7;
+  --surface: #fff;
+  --ink: #172a2c;
+  --muted: #52686a;
+  --grid: #e3e9e9;
+  --up: #177b66;
+  --down: #b54c56;
+  --annotation: #5a59bf;
+  --wash: #e6f3ef;
+  font:
+    15px/1.45 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #11191b;
+    --surface: #182225;
+    --ink: #e8f3f1;
+    --muted: #acbfbd;
+    --grid: #304043;
+    --up: #5cc7a4;
+    --down: #f08895;
+    --annotation: #a9a6ff;
+    --wash: #263e37;
+  }
+}
+* {
+  box-sizing: border-box;
+  scrollbar-color: var(--grid) transparent;
+  scrollbar-width: thin;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1640px;
+  margin: auto;
+  padding: 0 clamp(14px, 3vw, 54px) 28px;
+}
+header,
+.brand,
+.controls,
+form,
+.intervals,
+.heading,
+.ohlc,
+footer,
+li {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 68px;
+  border-bottom: 1px solid var(--grid);
+  gap: 20px;
+}
+.brand {
+  gap: 9px;
+  font-weight: 750;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+.brand b {
+  background: var(--up);
+  color: var(--surface);
+  border-radius: 8px;
+  width: 32px;
+  text-align: center;
+  font-size: 25px;
+  line-height: 32px;
+}
+.workspace,
+small,
+label,
+aside p,
+footer,
+.ohlc {
+  color: var(--muted);
+}
+.workspace {
+  font-size: 13px;
+  border-left: 1px solid var(--grid);
+  padding-left: 20px;
+}
+.controls {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 0;
+  flex-wrap: wrap;
+}
+form,
+.intervals,
+.tools {
+  gap: 6px;
+}
+label {
+  font-size: 13px;
+  margin-right: 4px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--grid);
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 6px 11px;
+  font-size: 13px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:hover:enabled,
+button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--up);
+}
+form button {
+  background: var(--ink);
+  color: var(--surface);
+}
+input {
+  width: 9em;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--annotation);
+  outline-offset: 2px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 255px;
+  gap: 16px;
+  align-items: start;
+}
+.panel,
+aside {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.heading {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 10px;
+}
+.heading small,
+footer {
+  font-size: 12px;
+}
+h1 {
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  margin: 3px 0;
+}
+.quote {
+  text-align: right;
+}
+.quote strong,
+.quote small,
+li small {
+  display: block;
+}
+.quote strong {
+  font-size: 21px;
+}
+.quote strong small {
+  display: inline;
+}
+.rise {
+  color: var(--up);
+}
+.fall,
+.error {
+  color: var(--down);
+}
+.ohlc {
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 0 22px 14px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.ohlc b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.quote,
+.ohlc,
+li {
+  font-variant-numeric: tabular-nums;
+}
+.plot,
+.loading {
+  height: clamp(320px, 58vh, 680px);
+}
+.loading {
+  display: grid;
+  place-items: center;
+}
+.error {
+  padding: 10px 20px;
+}
+footer {
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--grid);
+}
+a {
+  color: inherit;
+}
+aside {
+  padding: 17px;
+}
+h2 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+h2 span {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+}
+aside p {
+  font-size: 13px;
+  margin: 12px 0 18px;
+}
+aside h2:nth-of-type(2) {
+  border-top: 1px solid var(--grid);
+  padding-top: 16px;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 48vh;
+  overflow: auto;
+}
+li {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--grid);
+  font-size: 13px;
+}
+li button {
+  font-size: 12px;
+}
+@media (max-width: 780px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls {
+    padding: 12px 0;
+  }
+  .heading {
+    padding: 14px;
+  }
+  .ohlc {
+    padding-left: 14px;
+  }
+  .plot {
+    height: 46vh;
+    min-height: 290px;
+  }
+  .tools button,
+  form button {
+    min-height: 38px;
+  }
+}

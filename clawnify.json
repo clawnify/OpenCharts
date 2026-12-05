@@ -1,0 +1,19 @@
+{
+  "$schema": "https://app.clawnify.com/schema/v1/clawnify.json",
+  "name": "Market charts",
+  "description": "Analyze candlestick charts and keep price levels and trend lines across sessions.",
+  "app": {
+    "framework": "react+hono",
+    "database": true,
+    "credentials": ["twelve_data"]
+  },
+  "deploy": {
+    "prompts": [
+      {
+        "key": "symbol",
+        "label": "Which market symbol should open by default?"
+      }
+    ]
+  },
+  "agent": "agent.md"
+}

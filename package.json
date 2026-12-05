@@ -1,0 +1,31 @@
+{
+  "name": "open-charts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "wrangler d1 execute open-charts-db --local --file=src/server/schema.sql && concurrently -k \"vite\" \"wrangler dev --local --port 8793 --var LOCAL_DEMO:true\""
+  },
+  "dependencies": {
+    "@clawnify/app": "^0.4.14",
+    "@clawnify/connections": "^0.8.3",
+    "@clawnify/db": "^0.4.3",
+    "hono": "^4.6.0",
+    "lightweight-charts": "^5.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "wrangler": "^4.0.0"
+  }
+}
