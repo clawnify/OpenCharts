@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-banner-dark.png">
+  <img src="readme-banner.png" alt="OpenCharts candlestick chart with saved price levels and a trend line">
+</picture>
+
 # OpenCharts
 
 Open a candlestick chart, mark a price level or trend, and return to it later. Each person keeps their drawings by symbol and timeframe. OpenCharts places no count limit on drawings.
