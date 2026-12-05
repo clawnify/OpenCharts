@@ -1,289 +1,216 @@
-:root {
-  color-scheme: light dark;
-  --page: #f4f6f7;
-  --surface: #fff;
-  --ink: #172a2c;
-  --muted: #52686a;
-  --grid: #e3e9e9;
-  --up: #177b66;
-  --down: #b54c56;
-  --annotation: #5a59bf;
-  --wash: #e6f3ef;
-  font:
-    15px/1.45 Inter,
-    system-ui,
-    sans-serif;
-  color: var(--ink);
-  background: var(--page);
+@import "tailwindcss";
+@theme {
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f7f7f5;
+  --color-foreground: #1b1a19;
+  --color-muted: #646360;
+  --color-border: #e5e3de;
+  --color-rule: #f1f1f1;
+  --color-primary: #1b1a19;
+  --color-primary-hover: #333130;
+  --color-on-primary: #ffffff;
+  --color-ring: #1b1a19;
+  --color-success: #2b5f3c;
+  --color-danger: #8a2f2d;
+  --color-success-solid: #319656;
+  --color-danger-solid: #e1363a;
+  --color-info-solid: #4977ed;
+  --radius-sm: 0.5rem;
+  --radius-card: 0.75rem;
+  --shadow-control: 0 0 2px rgb(28 40 64 /0.18), 0 1px 3px rgb(0 0 0 /0.04);
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #11191b;
-    --surface: #182225;
-    --ink: #e8f3f1;
-    --muted: #acbfbd;
-    --grid: #304043;
-    --up: #5cc7a4;
-    --down: #f08895;
-    --annotation: #a9a6ff;
-    --wash: #263e37;
+    --color-background: #100f0e;
+    --color-surface: #161615;
+    --color-surface-sunken: #222120;
+    --color-foreground: #efeeed;
+    --color-muted: #c0bdb9;
+    --color-border: #2e2e2c;
+    --color-rule: #2e2e2c;
+    --color-primary: #efeeed;
+    --color-primary-hover: #d6d4d1;
+    --color-on-primary: #100f0e;
+    --color-ring: #efeeed;
+    --color-success: #86da9e;
+    --color-danger: #f6aba9;
+    --color-success-solid: #50bc79;
+    --color-danger-solid: #f07577;
+    --color-info-solid: #5580e8;
   }
 }
+:root {
+  color-scheme: light dark;
+  --surface: var(--color-surface);
+  --surface-sunken: var(--color-surface-sunken);
+  --sunken:var(--color-surface-sunken);
+  --ring:var(--color-ring);
+  --foreground: var(--color-foreground);
+  --muted: var(--color-muted);
+  --border: var(--color-border);
+  --primary: var(--color-primary);
+  --grid: var(--color-rule);
+  --up: var(--color-success-solid);
+  --down: var(--color-danger-solid);
+  --annotation: var(--color-info-solid);
+}
 * {
-  box-sizing: border-box;
-  scrollbar-color: var(--grid) transparent;
+  scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;
 }
 body {
-  margin: 0;
+  @apply m-0 bg-background text-foreground font-sans text-sm;
 }
-main {
-  max-width: 1640px;
-  margin: auto;
-  padding: 0 clamp(14px, 3vw, 54px) 28px;
+.shell {
+  @apply min-h-screen flex flex-col md:flex-row;
 }
-header,
-.brand,
+.content {
+  @apply min-w-0 flex-1;
+}
+.toolbar {
+  @apply flex min-h-14 flex-wrap items-center justify-between gap-3 px-6 py-2;
+  box-shadow: inset 0 -1px var(--border);
+}
+.toolbar h1 {
+  @apply text-[1.375rem] font-semibold tracking-tight;
+}
 .controls,
-form,
+.controls form,
 .intervals,
+.tools,
 .heading,
 .ohlc,
-footer,
-li {
-  display: flex;
-  align-items: center;
+.panel footer,
+.drawing-panel li {
+  @apply flex items-center;
 }
-header {
-  height: 68px;
-  border-bottom: 1px solid var(--grid);
-  gap: 20px;
-}
-.brand {
-  gap: 9px;
-  font-weight: 750;
-  font-size: 19px;
-  letter-spacing: -0.04em;
-}
-.brand b {
-  background: var(--up);
-  color: var(--surface);
-  border-radius: 8px;
-  width: 32px;
-  text-align: center;
-  font-size: 25px;
-  line-height: 32px;
-}
-.workspace,
-small,
-label,
-aside p,
-footer,
-.ohlc {
-  color: var(--muted);
-}
-.workspace {
-  font-size: 13px;
-  border-left: 1px solid var(--grid);
-  padding-left: 20px;
+.controls,
+.controls form,
+.tools,
+.intervals {
+  @apply flex-wrap gap-1.5;
 }
 .controls {
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 0;
-  flex-wrap: wrap;
+  @apply gap-4;
 }
-form,
-.intervals,
-.tools {
-  gap: 6px;
+.controls input {
+  width: 7rem;
 }
-label {
-  font-size: 13px;
-  margin-right: 4px;
-}
-button,
-input {
-  font: inherit;
-  color: inherit;
-  border: 1px solid var(--grid);
-  border-radius: 7px;
-  background: var(--surface);
-  padding: 6px 11px;
-  font-size: 13px;
-}
-button {
-  cursor: pointer;
-  font-weight: 550;
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-button:hover:enabled,
-button[aria-pressed="true"] {
-  background: var(--wash);
-  color: var(--up);
-}
-form button {
-  background: var(--ink);
-  color: var(--surface);
-}
-input {
-  width: 9em;
-}
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--annotation);
-  outline-offset: 2px;
+.controls label,
+.panel small,
+.panel footer,
+.drawing-panel p,
+.ohlc {
+  @apply text-muted;
 }
 .layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 255px;
-  gap: 16px;
-  align-items: start;
+  @apply grid items-start gap-4 p-6;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
 }
 .panel,
-aside {
-  min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--grid);
-  border-radius: 13px;
-  overflow: hidden;
+.drawing-panel {
+  @apply min-w-0 overflow-hidden rounded-card bg-surface;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .heading {
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 22px 10px;
+  @apply justify-between gap-3 px-5 pt-4;
 }
-.heading small,
-footer {
-  font-size: 12px;
-}
-h1 {
-  font-size: 30px;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
-  margin: 3px 0;
+.heading h2,
+.drawing-panel h2 {
+  @apply font-semibold text-[1.0625rem];
 }
 .quote {
-  text-align: right;
-}
-.quote strong,
-.quote small,
-li small {
-  display: block;
+  @apply text-right tabular-nums;
 }
 .quote strong {
-  font-size: 21px;
+  @apply text-xl block;
 }
-.quote strong small {
-  display: inline;
+.quote > small,
+.drawing-panel li small {
+  @apply block;
 }
-.rise {
-  color: var(--up);
+.quote .rise {
+  @apply text-success;
 }
-.fall,
+.quote .fall,
 .error {
-  color: var(--down);
+  @apply text-danger;
 }
 .ohlc {
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 0 22px 14px;
-  font-size: 12px;
-  text-transform: capitalize;
+  @apply flex-wrap gap-3 px-5 py-3 text-xs capitalize tabular-nums;
 }
 .ohlc b {
-  color: var(--ink);
-  font-weight: 550;
-}
-.quote,
-.ohlc,
-li {
-  font-variant-numeric: tabular-nums;
+  @apply text-foreground;
 }
 .plot,
 .loading {
-  height: clamp(320px, 58vh, 680px);
+  height: clamp(18rem, 58vh, 43rem);
 }
 .loading {
-  display: grid;
-  place-items: center;
+  @apply m-4 animate-pulse rounded-sm bg-surface-sunken motion-reduce:animate-none;
 }
-.error {
-  padding: 10px 20px;
+.panel footer {
+  @apply flex-wrap justify-between gap-2 p-3 text-xs;
 }
-footer {
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  border-top: 1px solid var(--grid);
+.panel a {
+  @apply underline;
 }
-a {
-  color: inherit;
+.drawing-panel {
+  @apply p-4;
 }
-aside {
-  padding: 17px;
-}
-h2 {
-  font-size: 15px;
-  margin: 0 0 12px;
-}
-h2 span {
-  font-size: 12px;
-  color: var(--muted);
-  margin-left: 4px;
+.drawing-panel h2 span {
+  @apply text-xs text-muted;
 }
 .tools {
-  display: flex;
-  flex-wrap: wrap;
+  @apply my-2;
 }
-aside p {
-  font-size: 13px;
-  margin: 12px 0 18px;
+.drawing-panel p {
+  @apply text-sm my-3;
 }
-aside h2:nth-of-type(2) {
-  border-top: 1px solid var(--grid);
-  padding-top: 16px;
+.drawing-panel ul {
+  @apply mt-2 max-h-[48vh] overflow-auto;
 }
-ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 48vh;
-  overflow: auto;
+.drawing-panel li {
+  @apply min-h-12 justify-between gap-2 py-1 text-sm;
+  box-shadow: inset 0 1px var(--grid);
 }
-li {
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 0;
-  border-top: 1px solid var(--grid);
-  font-size: 13px;
+.error {
+  @apply px-4 py-2;
 }
-li button {
-  font-size: 12px;
+[data-agent] .content button,
+[data-agent] .content input {
+  min-height: 44px;
 }
-@media (max-width: 780px) {
+@media (max-width: 1050px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 600px) {
+  .toolbar,
+  .layout {
+    @apply px-3;
+  }
   .controls {
-    padding: 12px 0;
-  }
-  .heading {
-    padding: 14px;
-  }
-  .ohlc {
-    padding-left: 14px;
+    @apply gap-2;
   }
   .plot {
     height: 46vh;
-    min-height: 290px;
+    min-height: 18rem;
   }
-  .tools button,
-  form button {
-    min-height: 38px;
-  }
+}
+.coordinate-entry {
+  @apply my-3 text-sm;
+}
+.coordinate-entry summary {
+  @apply cursor-pointer underline;
+}
+.coordinate-entry form,
+.coordinate-entry label {
+  @apply grid gap-1;
+}
+.coordinate-entry form {
+  @apply gap-2 my-2;
 }

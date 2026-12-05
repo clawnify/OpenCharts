@@ -9,7 +9,37 @@ import {
   type Drawing,
   type Saved,
 } from "../shared";
+import {
+  AppNav,
+  reportLocation,
+  useHostNavigate,
+  useHostChanges,
+  useChatContext,
+} from "@clawnify/app/client";
+import { ChartCandlestick } from "lucide-react";
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
 import "./style.css";
+
+async function loadDrawings(q: string, signal: AbortSignal) {
+  const rows: Saved[] = [];
+  for (let page = 1; ; page++) {
+    const result = await request<{ items: Saved[]; total: number }>(
+      `/api/drawings${q}&page=${page}&limit=100`,
+      { signal },
+    );
+    rows.push(...result.items);
+    if (!result.items.length || page * 100 >= result.total) return rows;
+  }
+}
+function setModeFromURL() {
+  const q = new URLSearchParams(location.search);
+  document.documentElement.toggleAttribute(
+    "data-agent",
+    q.has("agent") || q.get("mode") === "agent",
+  );
+}
+setModeFromURL();
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
@@ -54,6 +84,17 @@ function App() {
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+  function navigate(path: string) {
+    const url = new URL(path, location.origin);
+    if (url.origin !== location.origin || url.pathname !== "/") return;
+    history.pushState(null, "", url.pathname + url.search);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
+  useHostNavigate(navigate);
+  useEffect(() => {
+    setModeFromURL();
+    reportLocation(location.pathname + location.search);
+  }, [key]);
   function open(next: Key) {
     const parsed = chartKey.safeParse(next);
     if (!parsed.success) {
@@ -64,47 +105,66 @@ function App() {
     setInvalid("");
     input(value.symbol);
     setKey(value);
-    history.pushState(null, "", "?" + new URLSearchParams(value));
+    const params = new URLSearchParams(location.search);
+    params.set("symbol", value.symbol);
+    params.set("interval", value.interval);
+    history.pushState(null, "", "?" + params);
   }
   return (
-    <main>
-      <header>
-        <span className="brand">
-          <b aria-hidden="true">⌁</b>OpenCharts
-        </span>
-        <span className="workspace">Chart workspace</span>
-      </header>
-      <div className="controls">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            open({ ...key, symbol });
-          }}
-        >
-          <label htmlFor="symbol">Symbol</label>
-          <input
-            id="symbol"
-            value={symbol}
-            onChange={(e) => input(e.target.value)}
-            maxLength={48}
-          />
-          <button>Open chart</button>
-        </form>
-        <div className="intervals" aria-label="Timeframe">
-          {intervals.map((i) => (
-            <button
-              key={i}
-              aria-pressed={key.interval === i}
-              onClick={() => open({ ...key, interval: i })}
+    <div className="shell">
+      <AppNav
+        title="OpenCharts"
+        icon="bar-chart-3"
+        groups={[
+          {
+            items: [
+              { id: "chart", label: "Market charts", home: true, href: "/" },
+            ],
+          },
+        ]}
+        active="chart"
+        onNavigate={(item) => navigate(item.href ?? "/")}
+      />
+      <main className="content">
+        <section className="toolbar">
+          <h1>Market charts</h1>
+          <div className="controls">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                open({ ...key, symbol });
+              }}
             >
-              {intervalLabels[i]}
-            </button>
-          ))}
-        </div>
-      </div>
-      {invalid && <p role="alert">{invalid}</p>}
-      <Workspace key={key.symbol + "|" + key.interval} chart={key} />
-    </main>
+              <label htmlFor="symbol">Symbol</label>
+              <Input
+                id="symbol"
+                value={symbol}
+                onChange={(e) => input(e.target.value)}
+                maxLength={48}
+              />
+              <Button variant="default">
+                <ChartCandlestick aria-hidden="true" />
+                Open chart
+              </Button>
+            </form>
+            <div className="intervals" aria-label="Timeframe">
+              {intervals.map((i) => (
+                <Button
+                  variant="ghost"
+                  key={i}
+                  aria-pressed={key.interval === i}
+                  onClick={() => open({ ...key, interval: i })}
+                >
+                  {intervalLabels[i]}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </section>
+        {invalid && <p role="alert">{invalid}</p>}
+        <Workspace key={key.symbol + "|" + key.interval} chart={key} />
+      </main>
+    </div>
   );
 }
 function Workspace({ chart }: { chart: Key }) {
@@ -116,25 +176,40 @@ function Workspace({ chart }: { chart: Key }) {
     [draft, setDraft] = useState<Anchor | null>(null);
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
+  const [drawingRevision, refreshDrawings] = useState(0);
+  useHostChanges(() => refreshDrawings((i) => i + 1));
+  useChatContext({
+    label: "Chart",
+    record: {
+      type: "chart",
+      id: chart.symbol + "|" + chart.interval,
+      label: chart.symbol + " " + chart.interval,
+    },
+  });
   useEffect(() => {
     const controller = new AbortController(),
       q = "?" + new URLSearchParams(chart);
     setError("");
-    Promise.all([
-      request<Market>("/api/candles" + q, { signal: controller.signal }),
-      request<Saved[]>("/api/drawings" + q, { signal: controller.signal }),
-    ])
-      .then(([m, r]) => {
-        if (!controller.signal.aborted) {
-          setMarket(m);
-          setRows(r);
-        }
+    request<Market>("/api/candles" + q, { signal: controller.signal })
+      .then((m) => {
+        if (!controller.signal.aborted) setMarket(m);
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
   }, [chart, retry]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDrawings("?" + new URLSearchParams(chart), controller.signal)
+      .then((r) => {
+        if (!controller.signal.aborted) setRows(r);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [chart, retry, drawingRevision]);
   async function mutate(fn: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -185,7 +260,7 @@ function Workspace({ chart }: { chart: Key }) {
             <small>
               {market?.exchange || "Market"} · {intervalLabels[chart.interval]}
             </small>
-            <h1>{chart.symbol}</h1>
+            <h2>{chart.symbol}</h2>
           </div>
           {last && (
             <div className="quote">
@@ -215,7 +290,9 @@ function Workspace({ chart }: { chart: Key }) {
           <p className="error" role="alert">
             {error}{" "}
             {!market && (
-              <button onClick={() => refresh((i) => i + 1)}>Retry</button>
+              <Button variant="ghost" onClick={() => refresh((i) => i + 1)}>
+                Retry
+              </Button>
             )}
           </p>
         )}
@@ -229,7 +306,7 @@ function Workspace({ chart }: { chart: Key }) {
         ) : (
           !error && (
             <div className="loading" role="status">
-              Loading candles…
+              <span className="sr-only">Loading candles…</span>
             </div>
           )
         )}
@@ -251,11 +328,12 @@ function Workspace({ chart }: { chart: Key }) {
           )}
         </footer>
       </section>
-      <aside>
+      <aside className="drawing-panel">
         <h2>Drawing tools</h2>
         <div className="tools">
           {(["pan", "level", "trend"] as const).map((tool) => (
-            <button
+            <Button
+              variant="ghost"
               key={tool}
               disabled={!market || busy}
               aria-pressed={mode === tool}
@@ -271,7 +349,7 @@ function Workspace({ chart }: { chart: Key }) {
                   trend: "Trend line",
                 }[tool]
               }
-            </button>
+            </Button>
           ))}
         </div>
         <p role="status">
@@ -285,6 +363,55 @@ function Workspace({ chart }: { chart: Key }) {
                   : "Click the starting candle."
                 : "Drag to pan. Scroll or pinch to zoom."}
         </p>
+        {mode !== "pan" && market && last && (
+          <details className="coordinate-entry" key={mode}>
+            <summary>Enter coordinates</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fields = new FormData(e.currentTarget);
+                const time =
+                  Date.parse(String(fields.get("time")) + "Z") / 1000;
+                if (!market.bars.some((b) => b.time === time)) {
+                  setError(
+                    "Use the UTC opening time of a candle on this chart.",
+                  );
+                  return;
+                }
+                point({ time, price: Number(fields.get("price")) });
+              }}
+            >
+              <label>
+                Candle time (UTC)
+                <Input
+                  type="datetime-local"
+                  name="time"
+                  required
+                  defaultValue={new Date(last.time * 1000)
+                    .toISOString()
+                    .slice(0, 16)}
+                />
+              </label>
+              <label>
+                Price
+                <Input
+                  type="number"
+                  step="any"
+                  name="price"
+                  required
+                  defaultValue={last.close}
+                />
+              </label>
+              <Button type="submit" disabled={busy}>
+                {mode === "level"
+                  ? "Save level"
+                  : draft
+                    ? "Save trend line"
+                    : "Set start"}
+              </Button>
+            </form>
+          </details>
+        )}
         <h2>
           Saved drawings <span>{rows.length}</span>
         </h2>
@@ -304,13 +431,14 @@ function Workspace({ chart }: { chart: Key }) {
                       {d.kind === "trend" ? " → " + fmt(d.b.price) : ""}
                     </small>
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
                     disabled={busy}
                     onClick={() => remove(d.id)}
                     aria-label={"Remove " + d.kind + " at " + d.a.price}
                   >
                     Remove
-                  </button>
+                  </Button>
                 </li>
               ))}
           </ul>
