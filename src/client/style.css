@@ -70,11 +70,11 @@ body {
   @apply min-w-0 flex-1;
 }
 .toolbar {
-  @apply flex min-h-14 flex-wrap items-center justify-between gap-3 px-6 py-2;
+  @apply flex min-h-10 flex-wrap items-center justify-between gap-3 px-4 py-1.5;
   box-shadow: inset 0 -1px var(--border);
 }
 .toolbar h1 {
-  @apply text-[1.375rem] font-semibold tracking-tight;
+  @apply text-sm font-semibold;
 }
 .controls,
 .controls form,
@@ -97,6 +97,7 @@ body {
 }
 .controls input {
   width: 7rem;
+  height: 1.75rem; /* 28px, so the bar stays 40px */
 }
 .controls label,
 .panel small,
@@ -200,6 +201,22 @@ body {
     height: 46vh;
     min-height: 18rem;
   }
+}
+/* On a phone the SDK hides the brand row, and with it the only way back to
+   the home page (the item marked `home`). Keep it as the strip's first stop. */
+@media (max-width: 767px) {
+  aside.cn-nav .cn-nav-brand {
+    display: flex;
+    flex-shrink: 0;
+    height: 1.75rem;
+    margin: 0.5rem 0 0.5rem 0.75rem;
+    padding: 0 0.625rem;
+    border-bottom: 0;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  aside.cn-nav .cn-nav-brand[data-active] { background: var(--color-surface-sunken); }
+  aside.cn-nav .cn-nav-groups { padding-left: 0.25rem; scrollbar-width: none; }
 }
 .coordinate-entry {
   @apply my-3 text-sm;
