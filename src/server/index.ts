@@ -7,16 +7,14 @@ import {
   user,
 } from "@clawnify/app";
 import { get, query, run } from "@clawnify/db";
-import { connect, type ConnectionsEnv } from "@clawnify/connections";
 import { z } from "zod";
 import { bodyLimit } from "hono/body-limit";
 import { chartKey, drawing, type Saved } from "../shared";
+import { labRoutes, type LabEnv } from "./lab";
+import { MarketError, timeSeries } from "./market";
 
-type Env = {
-  Bindings: ConnectionsEnv & { DB: D1Database; LOCAL_DEMO?: string };
-  Variables: { owner: string };
-};
-const app = createApp<Env>({ title: "OpenCharts", version: "0.1.0" });
+type Env = LabEnv;
+const app = createApp<Env>({ title: "OpenCharts", version: "0.2.0" });
 app.use("/api/*", async (c, next) => {
   const local =
     c.env.LOCAL_DEMO === "true" &&
@@ -35,31 +33,14 @@ app.use(
     onError: (c) => c.json({ error: "Drawing request too large." }, 413),
   }),
 );
-
-const price = z
-  .string()
-  .trim()
-  .min(1)
-  .transform(Number)
-  .pipe(z.number().finite());
-const response = z.object({
-  meta: z.object({
-    symbol: z.string(),
-    exchange: z.string().optional(),
-    currency: z.string().optional(),
+app.use(
+  "/api/backtests",
+  bodyLimit({
+    maxSize: 16384,
+    onError: (c) => c.json({ error: "Backtest request too large." }, 413),
   }),
-  values: z
-    .array(
-      z.object({
-        datetime: z.string(),
-        open: price,
-        high: price,
-        low: price,
-        close: price,
-      }),
-    )
-    .min(1),
-});
+);
+
 const errorBody = z.object({ error: z.string() });
 const jsonBody = <T extends z.ZodTypeAny>(schema: T, description: string) => ({
   description,
@@ -95,78 +76,25 @@ app.openapi(
   }),
   async (c) => {
     const { symbol, interval } = c.req.valid("query");
-    const params = new URLSearchParams({
-      symbol,
-      interval,
-      timezone: "UTC",
-      outputsize: "250",
-    });
-    let payload: unknown;
     try {
-      if (
-        c.env.LOCAL_DEMO === "true" &&
-        !c.env.CREDENTIALS &&
-        !c.env.CLAWNIFY_TOKEN
-      ) {
-        params.set("apikey", "demo");
-        const res = await fetch(
-          "https://api.twelvedata.com/time_series?" + params,
-        );
-        payload = await res.json();
-      } else {
-        payload = await connect("twelve_data", c.env).rawRequest({
-          method: "GET",
-          endpoint: "/time_series?" + params,
-        });
-      }
-    } catch {
-      return c.json(
-        {
-          error:
-            "Market data is unavailable. Check your Twelve Data connection and retry.",
-        },
-        502,
-      );
-    }
-    const parsed = response.safeParse(payload);
-    if (!parsed.success) {
-      const code = z.object({ code: z.coerce.number() }).safeParse(payload);
-      if (code.success && code.data.code === 429)
+      const { meta, bars } = await timeSeries(c.env, {
+        symbol,
+        interval,
+        outputsize: "250",
+      });
+      if (!meta || !bars.length)
         return c.json(
-          { error: "Twelve Data rate limit reached. Retry in a minute." },
-          429,
+          {
+            error:
+              "No candles available. Check the symbol and your Twelve Data market access.",
+          },
+          422,
         );
-      return c.json(
-        {
-          error:
-            "No candles available. Check the symbol and your Twelve Data market access.",
-        },
-        422,
-      );
+      return c.json({ ...meta, interval, bars }, 200);
+    } catch (e) {
+      if (!(e instanceof MarketError)) throw e;
+      return c.json({ error: e.message }, e.status);
     }
-    const bars = parsed.data.values
-      .map(({ datetime, ...ohlc }) => ({
-        ...ohlc,
-        time:
-          Date.parse(
-            datetime.length === 10
-              ? datetime + "T00:00:00Z"
-              : datetime.replace(" ", "T") + "Z",
-          ) / 1000,
-      }))
-      .sort((a, b) => a.time - b.time);
-    if (
-      bars.some(
-        (b, i) =>
-          !Number.isFinite(b.time) || (i > 0 && bars[i - 1].time === b.time),
-      )
-    ) {
-      return c.json(
-        { error: "Twelve Data returned invalid candle times." },
-        502,
-      );
-    }
-    return c.json({ ...parsed.data.meta, interval, bars }, 200);
   },
 );
 
@@ -275,4 +203,5 @@ app.openapi(
     return c.json({ ok: true }, 200);
   },
 );
+labRoutes(app);
 export default app;
