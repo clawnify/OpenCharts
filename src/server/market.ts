@@ -2,6 +2,7 @@ import { connect, type ConnectionsEnv } from "@clawnify/connections";
 import { get, query, run } from "@clawnify/db";
 import { z } from "zod";
 import type { Bar } from "../lab/spec";
+import { toBars } from "./candles";
 
 export type MarketEnv = ConnectionsEnv & {
   DB: D1Database;
@@ -95,23 +96,8 @@ export async function timeSeries(
     if (code.success && code.data.code === 404) return { meta: null, bars: [] };
     throw unavailable();
   }
-  const bars = parsed.data.values
-    .map(({ datetime, ...ohlc }) => ({
-      ...ohlc,
-      time:
-        Date.parse(
-          datetime.length === 10
-            ? datetime + "T00:00:00Z"
-            : datetime.replace(" ", "T") + "Z",
-        ) / 1000,
-    }))
-    .sort((a, b) => a.time - b.time);
-  if (
-    bars.some(
-      (b, i) =>
-        !Number.isFinite(b.time) || (i > 0 && bars[i - 1].time === b.time),
-    )
-  )
+  const bars = toBars(parsed.data.values);
+  if (!bars)
     throw new MarketError(502, "Twelve Data returned invalid candle times.");
   return { meta: parsed.data.meta, bars };
 }
