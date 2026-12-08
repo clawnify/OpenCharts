@@ -1,7 +1,7 @@
 {
   "$schema": "https://app.clawnify.com/schema/v1/clawnify.json",
   "name": "Market charts",
-  "description": "Analyze candlestick charts and keep price levels and trend lines across sessions.",
+  "description": "Analyze candlestick charts, keep price levels and trend lines, and backtest trading strategies with held-back data.",
   "app": {
     "framework": "react+hono",
     "database": true,

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// The market a chart opens on when the link names none. The install agent
+// sets it from the deploy answer.
+export const defaultSymbol = "AAPL";
 export const intervals = ["15min", "1h", "1day", "1week"] as const;
 export const chartKey = z.object({
   symbol: z

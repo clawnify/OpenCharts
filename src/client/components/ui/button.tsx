@@ -14,6 +14,8 @@ const buttonVariants = cva(
           "bg-surface text-foreground shadow-control hover:bg-surface-sunken",
         ghost:
           "text-foreground hover:bg-surface-sunken aria-pressed:bg-surface-sunken",
+        danger:
+          "bg-danger-tint text-danger hover:bg-danger-solid hover:text-on-primary",
       },
       size: { default: "h-7" },
     },

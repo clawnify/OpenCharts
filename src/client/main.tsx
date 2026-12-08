@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { Chart } from "./Chart";
 import {
   chartKey,
+  defaultSymbol,
   intervals,
-  type Market,
   type Anchor,
   type Drawing,
+  type Market,
   type Saved,
 } from "../shared";
 import {
@@ -19,6 +20,15 @@ import {
 import { ChartCandlestick } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
+import {
+  BacktestPage,
+  BacktestsPage,
+  ForwardTestPage,
+  ForwardTestsPage,
+  intervalLabels,
+  LabSummary,
+} from "./Lab";
+import { fmt, request } from "./lib/request";
 import "./style.css";
 
 async function loadDrawings(q: string, signal: AbortSignal) {
@@ -41,36 +51,92 @@ function setModeFromURL() {
 }
 setModeFromURL();
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, options);
-  const result = await res.json();
-  if (!res.ok)
-    throw new Error(
-      typeof result === "object" &&
-      result &&
-      "error" in result &&
-      typeof result.error === "string"
-        ? result.error
-        : "Request failed. Please retry.",
-    );
-  return result as T;
-}
-const fmt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 8 });
-const intervalLabels = {
-  "15min": "15m",
-  "1h": "1h",
-  "1day": "1D",
-  "1week": "1W",
-};
 type Key = ReturnType<typeof chartKey.parse>;
 function keyFromURL(): Key {
   const parsed = chartKey.safeParse(
     Object.fromEntries(new URLSearchParams(location.search)),
   );
-  return parsed.success ? parsed.data : { symbol: "AAPL", interval: "1day" };
+  return parsed.success
+    ? parsed.data
+    : { symbol: defaultSymbol, interval: "1day" };
 }
+
+// Screens by path. Every screen is addressable, so a reload, a shared link or
+// the dashboard chat lands on the same one.
+type Route =
+  | { page: "chart" }
+  | { page: "lab" }
+  | { page: "backtest"; id: string }
+  | { page: "forward" }
+  | { page: "forwardTest"; id: string };
+function routeOf(pathname: string): Route | null {
+  if (pathname === "/") return { page: "chart" };
+  if (pathname === "/lab") return { page: "lab" };
+  if (pathname === "/forward") return { page: "forward" };
+  const m = /^\/(lab|forward)\/([0-9a-f-]{36})$/.exec(pathname);
+  if (!m) return null;
+  return m[1] === "lab"
+    ? { page: "backtest", id: m[2] }
+    : { page: "forwardTest", id: m[2] };
+}
+
 function App() {
+  const [path, setPath] = useState(() => location.pathname + location.search);
+  useEffect(() => {
+    const back = () => setPath(location.pathname + location.search);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  function navigate(to: string) {
+    const url = new URL(to, location.origin);
+    if (url.origin !== location.origin || !routeOf(url.pathname)) return;
+    history.pushState(null, "", url.pathname + url.search);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
+  useHostNavigate(navigate);
+  useEffect(() => {
+    setModeFromURL();
+    reportLocation(path);
+  }, [path]);
+  const url = new URL(path, location.origin);
+  const route = routeOf(url.pathname) ?? { page: "chart" };
+  const active =
+    route.page === "backtest" ? "lab" : route.page === "forwardTest" ? "forward" : route.page;
+  return (
+    <div className="shell">
+      <AppNav
+        title="OpenCharts"
+        icon="bar-chart-3"
+        groups={[
+          {
+            items: [
+              { id: "chart", label: "Market charts", home: true, href: "/" },
+              { id: "lab", label: "Backtests", href: "/lab", icon: "history", color: "blue" },
+              { id: "forward", label: "Forward tests", href: "/forward", icon: "activity", color: "green" },
+            ],
+          },
+        ]}
+        active={active}
+        onNavigate={(item) => navigate(item.href ?? "/")}
+      />
+      <main className="content">
+        {route.page === "chart" && <ChartPage navigate={navigate} />}
+        {route.page === "lab" && (
+          <BacktestsPage search={url.search} navigate={navigate} />
+        )}
+        {route.page === "backtest" && (
+          <BacktestPage key={route.id} id={route.id} navigate={navigate} />
+        )}
+        {route.page === "forward" && <ForwardTestsPage navigate={navigate} />}
+        {route.page === "forwardTest" && (
+          <ForwardTestPage key={route.id} id={route.id} navigate={navigate} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ChartPage({ navigate }: { navigate: (path: string) => void }) {
   const [key, setKey] = useState(keyFromURL);
   const [symbol, input] = useState(key.symbol);
   const [invalid, setInvalid] = useState("");
@@ -84,17 +150,6 @@ function App() {
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
-  function navigate(path: string) {
-    const url = new URL(path, location.origin);
-    if (url.origin !== location.origin || url.pathname !== "/") return;
-    history.pushState(null, "", url.pathname + url.search);
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }
-  useHostNavigate(navigate);
-  useEffect(() => {
-    setModeFromURL();
-    reportLocation(location.pathname + location.search);
-  }, [key]);
   function open(next: Key) {
     const parsed = chartKey.safeParse(next);
     if (!parsed.success) {
@@ -108,66 +163,61 @@ function App() {
     const params = new URLSearchParams(location.search);
     params.set("symbol", value.symbol);
     params.set("interval", value.interval);
-    history.pushState(null, "", "?" + params);
+    navigate("/?" + params);
   }
   return (
-    <div className="shell">
-      <AppNav
-        title="OpenCharts"
-        icon="bar-chart-3"
-        groups={[
-          {
-            items: [
-              { id: "chart", label: "Market charts", home: true, href: "/" },
-            ],
-          },
-        ]}
-        active="chart"
-        onNavigate={(item) => navigate(item.href ?? "/")}
-      />
-      <main className="content">
-        <section className="toolbar">
-          <h1>Market charts</h1>
-          <div className="controls">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                open({ ...key, symbol });
-              }}
-            >
-              <label htmlFor="symbol">Symbol</label>
-              <Input
-                id="symbol"
-                value={symbol}
-                onChange={(e) => input(e.target.value)}
-                maxLength={48}
-              />
-              <Button variant="default">
-                <ChartCandlestick aria-hidden="true" />
-                Open chart
+    <>
+      <section className="toolbar">
+        <h1>Market charts</h1>
+        <div className="controls">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              open({ ...key, symbol });
+            }}
+          >
+            <label htmlFor="symbol">Symbol</label>
+            <Input
+              id="symbol"
+              value={symbol}
+              onChange={(e) => input(e.target.value)}
+              maxLength={48}
+            />
+            <Button variant="default">
+              <ChartCandlestick aria-hidden="true" />
+              Open chart
+            </Button>
+          </form>
+          <div className="intervals" aria-label="Timeframe">
+            {intervals.map((i) => (
+              <Button
+                variant="ghost"
+                key={i}
+                aria-pressed={key.interval === i}
+                onClick={() => open({ ...key, interval: i })}
+              >
+                {intervalLabels[i]}
               </Button>
-            </form>
-            <div className="intervals" aria-label="Timeframe">
-              {intervals.map((i) => (
-                <Button
-                  variant="ghost"
-                  key={i}
-                  aria-pressed={key.interval === i}
-                  onClick={() => open({ ...key, interval: i })}
-                >
-                  {intervalLabels[i]}
-                </Button>
-              ))}
-            </div>
+            ))}
           </div>
-        </section>
-        {invalid && <p role="alert">{invalid}</p>}
-        <Workspace key={key.symbol + "|" + key.interval} chart={key} />
-      </main>
-    </div>
+        </div>
+      </section>
+      {invalid && <p role="alert">{invalid}</p>}
+      <Workspace
+        key={key.symbol + "|" + key.interval}
+        chart={key}
+        navigate={navigate}
+      />
+    </>
   );
 }
-function Workspace({ chart }: { chart: Key }) {
+function Workspace({
+  chart,
+  navigate,
+}: {
+  chart: Key;
+  navigate: (path: string) => void;
+}) {
   const [market, setMarket] = useState<Market | null>(null),
     [rows, setRows] = useState<Saved[]>([]);
   const [error, setError] = useState(""),
@@ -443,6 +493,11 @@ function Workspace({ chart }: { chart: Key }) {
               ))}
           </ul>
         )}
+        <LabSummary
+          symbol={chart.symbol}
+          interval={chart.interval}
+          navigate={navigate}
+        />
       </aside>
     </div>
   );
